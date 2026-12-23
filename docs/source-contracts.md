@@ -1,5 +1,7 @@
 # Verified source contracts
 
+Empty historical Carbon API envelopes and recent populated responses are also retained as nine losslessly compressed replay fixtures, with exact request URLs, retrieval times, hashes and licence attribution in `pipelines/tests/fixtures/carbon_recovery/manifest.json`. Empty HTTP 200 responses are valid envelopes but are not usable observations. See [collection and historical recovery](carbon-window-recovery.md) for the operational contract.
+
 Contract requests executed on 14 October 2026; response samples are in `docs/contracts/`. Production ingestion stores independent original responses in PostgreSQL. Samples are genuine public API responses, not invented fixtures.
 
 ## NESO Carbon Intensity

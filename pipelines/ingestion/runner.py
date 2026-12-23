@@ -1,6 +1,7 @@
 import hashlib
 import json
 import logging
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timedelta
 from threading import RLock
 
@@ -12,6 +13,7 @@ from pipelines.clients.official import OfficialClient
 from pipelines.transformations.calendar import settlement_start
 from pipelines.validation.contracts import contract_drift
 from pipelines.validation.models import CarbonInterval, DemandRecord, FuelOutturn, Share
+from pipelines.validation.observation_health import CARBON_SERIES
 
 log = logging.getLogger("gridsignal.ingestion")
 engine = create_engine(settings.database_url, pool_pre_ping=True, pool_size=3, max_overflow=2)
@@ -19,6 +21,23 @@ metadata = MetaData()
 metadata_lock = RLock()
 FUEL_MAP = {"CCGT": "gas", "OCGT": "gas", "NPSHYD": "hydro", "PS": "pumped_storage"}
 SOURCES = ("carbon", "regional", "mix", "elexon", "demand", "factors")
+STORAGE_LIMIT_BYTES = 750_000_000
+
+
+def check_storage(conn):
+    size = conn.execute(text("SELECT pg_database_size(current_database())")).scalar_one()
+    if size >= STORAGE_LIMIT_BYTES:
+        raise RuntimeError("Database reached the 750 MB ingestion guard; review storage before resuming")
+
+
+@contextmanager
+def transaction(connection=None):
+    if connection is None:
+        with engine.begin() as conn:
+            yield conn
+    else:
+        with connection.begin():
+            yield connection
 
 
 def hash_record(record):
@@ -222,19 +241,23 @@ def shares(records, region, start, end):
         )
 
 
-def ingest(source, start, end):
+def ingest(source, start, end, *, phase="manual", connection=None):
     if source not in SOURCES:
         raise ValueError("Unknown source")
+    if phase not in {"manual", "live", "reconciliation", "recovery"}:
+        raise ValueError("Unknown collection phase")
     stats = dict(received=0, inserted=0, updated=0, rejected=0, duplicates=0)
-    with engine.begin() as conn:
+    with transaction(connection) as conn:
+        check_storage(conn)
         run = conn.execute(
             text(
-                "INSERT INTO ops.ingestion_run(source_id,window_start,window_end) VALUES(:s,:a,:b) RETURNING id"
+                "INSERT INTO ops.ingestion_run(source_id,window_start,window_end,collection_phase) "
+                "VALUES(:s,:a,:b,:phase) RETURNING id"
             ),
-            dict(s=source, a=start, b=end),
+            dict(s=source, a=start, b=end, phase=phase),
         ).scalar_one()
     client = OfficialClient()
-    with engine.connect() as conn:
+    with (engine.connect() if connection is None else nullcontext(connection)) as conn:
         locked = conn.execute(text("SELECT pg_try_advisory_lock(hashtext(:s))"), {"s": source}).scalar()
         conn.commit()
         if not locked:
@@ -244,12 +267,13 @@ def ingest(source, start, end):
                     {"id": run},
                 )
             client.close()
-            return stats
+            return dict(stats, status="skipped", run_id=run)
         try:
             raw_ids = []
             # Raw responses survive a later validation/core transaction failure.
             for url, body, code in client.requests(source, start, end):
                 with conn.begin():
+                    check_storage(conn)
                     response_id = conn.execute(
                         text(
                             "INSERT INTO raw.api_response(run_id,source_id,url,status_code,body,body_hash) VALUES(:r,:s,:u,:c,CAST(:b AS jsonb),:h) RETURNING id"
@@ -257,6 +281,12 @@ def ingest(source, start, end):
                         dict(r=run, s=source, u=url, c=code, b=json.dumps(body), h=hash_record(body)),
                     ).scalar_one()
                 raw_ids.append((response_id, body))
+                data = body.get("data")
+                log.info(json.dumps(dict(event="source_payload", source=source, run_id=run,
+                                         window_start=start, window_end=end, response_id=response_id,
+                                         http_status=code, body_hash=hash_record(body),
+                                         raw_intervals=len(data) if isinstance(data, list) else None),
+                                    default=str))
             with conn.begin():
                 conn.execute(text("SELECT core.extend_calendar(:a,:b)"), {"a": start, "b": end})
                 for response_id, body in raw_ids:
@@ -310,6 +340,11 @@ def ingest(source, start, end):
                                 dict(r=run, p=response_id, b=json.dumps(record["record"]), e=record["error"]),
                             )
                             stats["rejected"] += 1
+                            continue
+                        # Historical Carbon endpoints include boundary intervals.
+                        # Keep the original response intact but write only this
+                        # half-open request range; out-of-window data isn't progress.
+                        if source in CARBON_SERIES and not start <= record["period_start"] < end:
                             continue
                         stats["received"] += 1
                         record.update(run_id=run, response_id=response_id)
@@ -366,7 +401,8 @@ def ingest(source, start, end):
                     ),
                     dict(stats, status=status, id=run),
                 )
-            log.info(json.dumps({"event": "ingestion", "source": source, "run_id": run, **stats}))
+            log.info(json.dumps({"event": "ingestion", "source": source, "run_id": run,
+                                 "status": status, **stats}))
         except Exception as error:
             conn.rollback()
             with conn.begin():
@@ -376,10 +412,12 @@ def ingest(source, start, end):
                     ),
                     dict(id=run, e=str(error)[:3000]),
                 )
-            log.exception("Ingestion failed: %s", source)
+            log.exception(json.dumps(dict(event="ingestion_failure", source=source, run_id=run,
+                                          phase=phase, error_type=type(error).__name__,
+                                          window_start=start, window_end=end), default=str))
             raise
         finally:
             client.close()
             conn.execute(text("SELECT pg_advisory_unlock(hashtext(:s))"), {"s": source})
             conn.commit()
-    return stats
+    return dict(stats, status=status, run_id=run)

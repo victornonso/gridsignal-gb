@@ -51,7 +51,8 @@ def source_statuses(conn):
         FROM mart.v_source_freshness s
         LEFT JOIN LATERAL (
           SELECT status,started_at,finished_at FROM ops.ingestion_run
-          WHERE source_id=s.id AND status<>'skipped' ORDER BY started_at DESC,id DESC LIMIT 1
+          WHERE source_id=s.id AND status<>'skipped' AND collection_phase<>'recovery'
+          ORDER BY started_at DESC,id DESC LIMIT 1
         ) r ON true ORDER BY s.id
     """)).mappings()
     now = datetime.now(timezone.utc)
