@@ -1,6 +1,7 @@
 import hashlib
 import json
 import logging
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timedelta
 from threading import RLock
 
@@ -27,6 +28,16 @@ def check_storage(conn):
     size = conn.execute(text("SELECT pg_database_size(current_database())")).scalar_one()
     if size >= STORAGE_LIMIT_BYTES:
         raise RuntimeError("Database reached the 750 MB ingestion guard; review storage before resuming")
+
+
+@contextmanager
+def transaction(connection=None):
+    if connection is None:
+        with engine.begin() as conn:
+            yield conn
+    else:
+        with connection.begin():
+            yield connection
 
 
 def hash_record(record):
@@ -230,13 +241,13 @@ def shares(records, region, start, end):
         )
 
 
-def ingest(source, start, end, *, phase="manual"):
+def ingest(source, start, end, *, phase="manual", connection=None):
     if source not in SOURCES:
         raise ValueError("Unknown source")
     if phase not in {"manual", "live", "reconciliation", "recovery"}:
         raise ValueError("Unknown collection phase")
     stats = dict(received=0, inserted=0, updated=0, rejected=0, duplicates=0)
-    with engine.begin() as conn:
+    with transaction(connection) as conn:
         check_storage(conn)
         run = conn.execute(
             text(
@@ -246,7 +257,7 @@ def ingest(source, start, end, *, phase="manual"):
             dict(s=source, a=start, b=end, phase=phase),
         ).scalar_one()
     client = OfficialClient()
-    with engine.connect() as conn:
+    with (engine.connect() if connection is None else nullcontext(connection)) as conn:
         locked = conn.execute(text("SELECT pg_try_advisory_lock(hashtext(:s))"), {"s": source}).scalar()
         conn.commit()
         if not locked:

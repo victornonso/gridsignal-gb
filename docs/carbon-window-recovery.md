@@ -40,7 +40,7 @@ Raw responses retain URL, HTTP status, retrieval timestamp, content hash and run
 
 Schema envelope checks, Pydantic validation, quarantine, PostgreSQL constraints, hash-sensitive idempotent upserts, revision trails and original source attribution remain in place. Carbon facts are restricted to their half-open requested range; inclusive API boundary records remain in raw evidence. Existing per-source writer locks protect manual backfills too. A separate source-refresh advisory lock serialises planning and queue mutation across schedulers. Existing GitHub workflow concurrency is unchanged.
 
-The 750 MB storage guard is retained at hosted source entry and checked again before registering each ingestion and before persisting each response. There is no automatic deletion or retention purge. The reader role receives SELECT on the gap queue, but receives no new write access or access to raw responses. No production dependency or synthetic observation is introduced.
+The orchestrator and runner reuse one database connection while keeping raw and core commits separate. A dedicated single-connection-pool regression test guards against pool starvation when worker jobs hold refresh locks. The 750 MB storage guard is retained at hosted source entry and checked again before registering each ingestion and before persisting each response. There is no automatic deletion or retention purge. The reader role receives SELECT on the gap queue, but receives no new write access or access to raw responses. No production dependency or synthetic observation is introduced.
 
 ## Verification
 

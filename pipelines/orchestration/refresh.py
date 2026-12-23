@@ -32,9 +32,9 @@ def refresh_outcome(windows, health, backlog):
     return "success"
 
 
-def attempt(source, start, end, phase):
+def attempt(source, start, end, phase, connection=None):
     try:
-        result = runner.ingest(source, start, end, phase=phase)
+        result = runner.ingest(source, start, end, phase=phase, connection=connection)
     except Exception as error:
         # The runner persists failed attempts and any already retrieved raw bodies.
         result = dict(received=0, rejected=0, status="failed", error_type=type(error).__name__)
@@ -71,7 +71,7 @@ def refresh_source(source, end):
             results = []
             for start, stop in windows:
                 phase = "live" if carbon and stop == end else "reconciliation"
-                result = attempt(source, start, stop, phase)
+                result = attempt(source, start, stop, phase, connection=conn)
                 results.append(result)
                 if carbon:
                     # Missing actuals inside the publication allowance do not
@@ -94,7 +94,7 @@ def refresh_source(source, end):
                 with conn.begin():
                     gap = next_recovery(conn, source, live_start)
                 if gap is not None:
-                    result = attempt(source, gap["window_start"], gap["window_end"], "recovery")
+                    result = attempt(source, gap["window_start"], gap["window_end"], "recovery", connection=conn)
                     results.append(result)
                     with conn.begin():
                         evidence = coverage(conn, source, gap["window_start"], gap["window_end"])

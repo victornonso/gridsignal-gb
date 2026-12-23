@@ -32,9 +32,13 @@ def writer(isolated_database, monkeypatch):
     admin = create_engine(isolated_database["migration"])
     with admin.begin() as conn:
         conn.execute(text("TRUNCATE ops.ingestion_gap,ops.ingestion_watermark,ops.ingestion_run CASCADE"))
-    yield engine
-    engine.dispose()
-    admin.dispose()
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+        with admin.begin() as conn:
+            conn.execute(text("TRUNCATE ops.ingestion_gap,ops.ingestion_watermark,ops.ingestion_run CASCADE"))
+        admin.dispose()
 
 
 def install_replay(monkeypatch):
@@ -271,3 +275,17 @@ def test_recovery_schema_migration_round_trip(isolated_database):
     finally:
         subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"],
                        cwd=root, env=env, check=True, capture_output=True)
+
+
+def test_refresh_reuses_lock_connection_without_pool_starvation(writer, monkeypatch):
+    manifest, _ = install_replay(monkeypatch)
+    recent = next(r for r in manifest if r["file"] == "recent-carbon.json.gz")
+    end = datetime.fromisoformat(recent["window_end"].replace("Z", "+00:00"))
+    limited = create_engine(writer.url, pool_size=1, max_overflow=0, pool_timeout=0.2)
+    monkeypatch.setattr(runner, "engine", limited)
+    try:
+        result = refresh_source("carbon", end)
+        assert all(w["status"] == "success" for w in result["windows"])
+        assert result["windows"][0]["received"] > 0
+    finally:
+        limited.dispose()
