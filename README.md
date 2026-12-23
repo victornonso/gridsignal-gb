@@ -96,6 +96,8 @@ docker compose --profile backup run --rm backup
 
 Backfills use bounded windows and hash-sensitive upserts. Repeating a window does not duplicate current-state observations. Yearly demand resources are discovered from official metadata; recent demand is reconciled with the daily publication. A `--region` argument controls the missing-window completeness check; fetched regional responses preserve all reported regions for provenance.
 
+Carbon API collection prioritises the latest observations independently of historical progress. A durable gap queue preserves unavailable or incomplete ranges for bounded recovery, while observation freshness, completeness and collection outcomes are evaluated separately. See [collection and historical recovery](docs/carbon-window-recovery.md), including migration and rollout requirements.
+
 For a safe restart use `docker compose down` (keeps the data volume), then `docker compose up -d`. Removing the named volume is destructive and is not part of ordinary reset/restart instructions. Restore backups only into a separate verified target database first.
 
 ## Verification

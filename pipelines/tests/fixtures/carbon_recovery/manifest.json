@@ -1,0 +1,110 @@
+[
+  {
+    "file": "incident-carbon.json.gz",
+    "source": "carbon",
+    "window_start": "2026-12-20T16:30Z",
+    "window_end": "2026-12-21T16:30Z",
+    "url": "https://api.carbonintensity.org.uk/intensity/2026-12-20T16:30Z/2026-12-21T16:30Z",
+    "status_code": 200,
+    "retrieved_at": "2026-12-23T21:36:28.310941+00:00",
+    "sha256": "8fe32e407a1038ee38753b70e5374b3a46d6ae9d5f16cd5b73c53abaca8f5ed0",
+    "intervals": 0,
+    "licence": "CC BY 4.0"
+  },
+  {
+    "file": "incident-regional.json.gz",
+    "source": "regional",
+    "window_start": "2026-12-20T16:30Z",
+    "window_end": "2026-12-21T16:30Z",
+    "url": "https://api.carbonintensity.org.uk/regional/intensity/2026-12-20T16:30Z/2026-12-21T16:30Z",
+    "status_code": 200,
+    "retrieved_at": "2026-12-23T21:36:28.383201+00:00",
+    "sha256": "8fe32e407a1038ee38753b70e5374b3a46d6ae9d5f16cd5b73c53abaca8f5ed0",
+    "intervals": 0,
+    "licence": "CC BY 4.0"
+  },
+  {
+    "file": "incident-mix.json.gz",
+    "source": "mix",
+    "window_start": "2026-12-20T16:30Z",
+    "window_end": "2026-12-21T16:30Z",
+    "url": "https://api.carbonintensity.org.uk/generation/2026-12-20T16:30Z/2026-12-21T16:30Z",
+    "status_code": 200,
+    "retrieved_at": "2026-12-23T21:36:28.432590+00:00",
+    "sha256": "8fe32e407a1038ee38753b70e5374b3a46d6ae9d5f16cd5b73c53abaca8f5ed0",
+    "intervals": 0,
+    "licence": "CC BY 4.0"
+  },
+  {
+    "file": "reconciliation-carbon.json.gz",
+    "source": "carbon",
+    "window_start": "2026-12-21T21:30Z",
+    "window_end": "2026-12-22T21:30Z",
+    "url": "https://api.carbonintensity.org.uk/intensity/2026-12-21T21:30Z/2026-12-22T21:30Z",
+    "status_code": 200,
+    "retrieved_at": "2026-12-23T21:36:28.543578+00:00",
+    "sha256": "20b2a04d1935f01b972bdf45ecf7a19ea97d47eed9071d7d4453920f65726592",
+    "intervals": 33,
+    "licence": "CC BY 4.0"
+  },
+  {
+    "file": "reconciliation-regional.json.gz",
+    "source": "regional",
+    "window_start": "2026-12-21T21:30Z",
+    "window_end": "2026-12-22T21:30Z",
+    "url": "https://api.carbonintensity.org.uk/regional/intensity/2026-12-21T21:30Z/2026-12-22T21:30Z",
+    "status_code": 200,
+    "retrieved_at": "2026-12-23T21:36:28.771131+00:00",
+    "sha256": "cfe94984de78c01bf485cd7583f84243160e7e0f68ec8affcfedb6192fc8ac57",
+    "intervals": 42,
+    "licence": "CC BY 4.0"
+  },
+  {
+    "file": "reconciliation-mix.json.gz",
+    "source": "mix",
+    "window_start": "2026-12-21T21:30Z",
+    "window_end": "2026-12-22T21:30Z",
+    "url": "https://api.carbonintensity.org.uk/generation/2026-12-21T21:30Z/2026-12-22T21:30Z",
+    "status_code": 200,
+    "retrieved_at": "2026-12-23T21:36:28.950816+00:00",
+    "sha256": "70f060c4a1fe696ef26fe835ce36fb708787fc88068ee324b5fd87f54a6cab73",
+    "intervals": 42,
+    "licence": "CC BY 4.0"
+  },
+  {
+    "file": "recent-carbon.json.gz",
+    "source": "carbon",
+    "window_start": "2026-12-22T21:30Z",
+    "window_end": "2026-12-23T21:30Z",
+    "url": "https://api.carbonintensity.org.uk/intensity/2026-12-22T21:30Z/2026-12-23T21:30Z",
+    "status_code": 200,
+    "retrieved_at": "2026-12-23T21:36:29.063179+00:00",
+    "sha256": "51d9720524170f8c28ead48018fb89b9f530653057b8fcf5cbe4e3d298e4ec6a",
+    "intervals": 49,
+    "licence": "CC BY 4.0"
+  },
+  {
+    "file": "recent-regional.json.gz",
+    "source": "regional",
+    "window_start": "2026-12-22T21:30Z",
+    "window_end": "2026-12-23T21:30Z",
+    "url": "https://api.carbonintensity.org.uk/regional/intensity/2026-12-22T21:30Z/2026-12-23T21:30Z",
+    "status_code": 200,
+    "retrieved_at": "2026-12-23T21:36:29.303232+00:00",
+    "sha256": "190e178111d8c993006fff1d6f9d0de0dd1efd39a12b00552f617960241aba50",
+    "intervals": 49,
+    "licence": "CC BY 4.0"
+  },
+  {
+    "file": "recent-mix.json.gz",
+    "source": "mix",
+    "window_start": "2026-12-22T21:30Z",
+    "window_end": "2026-12-23T21:30Z",
+    "url": "https://api.carbonintensity.org.uk/generation/2026-12-22T21:30Z/2026-12-23T21:30Z",
+    "status_code": 200,
+    "retrieved_at": "2026-12-23T21:36:29.502697+00:00",
+    "sha256": "1c06f6d0e3b1488a8528ccfb5ab364e2e424c70b2e2db477ca62b1d420fa21ac",
+    "intervals": 49,
+    "licence": "CC BY 4.0"
+  }
+]
